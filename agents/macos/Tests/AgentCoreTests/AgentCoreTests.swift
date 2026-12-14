@@ -77,6 +77,17 @@ final class AgentCoreTests: XCTestCase {
         XCTAssertFalse(Actions.status().stayAwake)
     }
 
+    func testLoadAndMemoryAreReported() {
+        _ = Actions.status()
+        usleep(200_000)
+        let s = Actions.status()
+        XCTAssertNotNil(s.cpu)
+        XCTAssertTrue((0...100).contains(s.cpu ?? -1))
+        XCTAssertGreaterThan(s.memTotal ?? 0, 1 << 30)
+        XCTAssertGreaterThan(s.memUsed ?? 0, 0)
+        XCTAssertLessThan(s.memUsed ?? .max, s.memTotal ?? 0)
+    }
+
     func testScriptsMustBeAllowListedLocally() throws {
         let scripts = ["ok": "/bin/ls", "missing": "/no/such/file", "relative": "bin/ls"]
         XCTAssertEqual(try Actions.scriptPath(["name": "ok"], scripts: scripts), "/bin/ls")

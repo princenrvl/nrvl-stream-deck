@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Redesign after EmberDeck: ten themes with drawn wallpapers and glass cards, chosen per iPad in Settings.
+- Widget column: clock, weather (Open-Meteo), media controls, processor and memory load with graphs, the Mac's volume with Sound, Mic and Awake switches.
+- Mac agent reports processor load and memory use; the hub allows the iPad to reach Open-Meteo for weather.
 - New macOS action "Stay awake" (`system.stayAwake`): keeps the Mac and display awake with a native power assertion; the tile shows a ring and "on" while active.
 
 ## 1.0.0 — 2026-11-16

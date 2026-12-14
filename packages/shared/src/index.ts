@@ -275,6 +275,9 @@ export const AgentStatusSchema = z.strictObject({
   muted: z.boolean().nullable(),
   micMuted: z.boolean().nullable().optional(),
   stayAwake: z.boolean().optional(), // system.stayAwake is holding the computer awake
+  cpu: z.number().min(0).max(100).optional(), // total processor load, percent
+  memUsed: z.number().min(0).max(2 ** 50).optional(), // bytes in use, as Activity Monitor counts "Memory Used"
+  memTotal: z.number().min(0).max(2 ** 50).optional(), // installed memory, bytes
   apps: z.array(z.string().max(200)).max(300).optional(), // names of running apps, for "is it running" button state
   scripts: z.array(z.string().max(60)).max(50).optional(), // names allow-listed on that computer for script.run
 });

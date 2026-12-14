@@ -4,10 +4,18 @@ import { cancelMacro, clearPairing, createPairing, deleteProfile, execute, runMa
 import { buildTemplate } from './templates.ts';
 import { ButtonEditor } from './Editor.tsx';
 import { LayoutSheet, PairScreen, Settings } from './Sheets.tsx';
+import { Wallpaper, type Scheme } from './Scenes.tsx';
+import { themeById, themeVars } from './themes.ts';
+import { WidgetColumn } from './Widgets.tsx';
 
 type Flash = 'running' | 'success' | 'error';
 const uuid = () => crypto.randomUUID();
 const appKey = (s: unknown) => String(s).toLowerCase().replace(/\.(app|exe)$/, '');
+/** Black or white label for a key with its own colour, whichever reads better (WCAG relative luminance). */
+export function inkFor(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4));
+  return .2126 * r! + .7152 * g! + .0722 * b! > .179 ? '#141414' : '#ffffff';
+}
 
 export function App() {
   const hub = useHub();
@@ -21,26 +29,40 @@ export function App() {
   const [toast, setToastState] = useState<{ text: string; ok?: boolean } | null>(null);
   const setToast = (text: string, ok = false) => setToastState(text ? { text, ok } : null);
   const [macro, setMacro] = useState<{ id: string; label: string; index: number; total: number } | null>(null);
-  const [theme, setTheme] = useState(() => localStorage.getItem('nrvl.theme') ?? '');
+  const [style, setStyle] = useState(() => localStorage.getItem('nrvl.style') ?? 'ember');
+  const [scheme, setScheme] = useState(() => localStorage.getItem('nrvl.scheme') ?? ''); // '' = the theme's own
+  const look = themeById(style);
+  const shown: Scheme = scheme === 'light' || scheme === 'dark' ? scheme : look.scheme;
 
   useEffect(() => {
-    if (theme) document.documentElement.dataset.theme = theme;
-    else delete document.documentElement.dataset.theme;
-    localStorage.setItem('nrvl.theme', theme);
-  }, [theme]);
+    const root = document.documentElement;
+    for (const [k, v] of Object.entries(themeVars(look, shown))) {
+      if (k.startsWith('--')) root.style.setProperty(k, String(v));
+    }
+    root.style.colorScheme = shown;
+    Object.assign(root.dataset, { style: look.id, scheme: shown, decor: look.decor ?? 'none' });
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', root.style.getPropertyValue('--bg')));
+    try {
+      localStorage.setItem('nrvl.style', look.id);
+      localStorage.setItem('nrvl.scheme', scheme);
+    } catch { /* private mode */ }
+  }, [look, shown, scheme]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToastState(null), 4500);
     return () => clearTimeout(t);
   }, [toast]);
 
-  if (hub.link === 'unpaired') return <PairScreen />;
+  const wallpaper = <Wallpaper id={look.scene} scheme={shown} />;
+  if (hub.link === 'unpaired') return <>{wallpaper}<PairScreen /></>;
 
   const profile = hub.profiles.find((p) => p.id === profileId) ?? hub.profiles[0];
   const topPages = profile?.pages.filter((p) => !p.folder) ?? [];
   const folder = stack.length ? profile?.pages.find((p) => p.id === stack[stack.length - 1]) : undefined;
   const page: Page | undefined = folder ?? topPages[Math.min(tab, topPages.length - 1)];
   const agents = hub.devices.filter((d) => d.role === 'agent');
+  // The widgets follow one computer: the first Mac that is online, else the first computer.
+  const mac = agents.find((d) => d.os === 'macos' && d.online) ?? agents.find((d) => d.os === 'macos') ?? agents[0];
   const cells = profile ? profile.grid.cols * profile.grid.rows : 0;
 
   function selectProfile(id: string) {
@@ -203,6 +225,9 @@ export function App() {
 
       {hub.link !== 'online' && <div className="banner">Reconnecting to the hub…</div>}
 
+      <div className="workspace">
+      {wallpaper}
+      <WidgetColumn mac={mac} notify={(e) => setToast(e)} />
       {profile && page ? (
         <main>
           <div className="grid" style={{ '--cols': profile.grid.cols, '--rows': profile.grid.rows } as CSSProperties}>
@@ -244,6 +269,7 @@ export function App() {
           </div>
         </main>
       )}
+      </div>
 
       {macro && (
         <div className="macrobar" role="status">
@@ -258,7 +284,7 @@ export function App() {
           onSave={(b, newFolder) => setButton(editCell, b, newFolder)} onDelete={() => removeButton(editCell)}
           onDuplicate={() => duplicateButton(editCell)} onClose={() => setEditCell(null)} />
       )}
-      {sheet === 'settings' && <Settings devices={hub.devices} theme={theme} setTheme={setTheme} onClose={() => (setSheet(null), clearPairing())} />}
+      {sheet === 'settings' && <Settings devices={hub.devices} style={look.id} setStyle={setStyle} scheme={scheme} setScheme={setScheme} onClose={() => (setSheet(null), clearPairing())} />}
       {sheet === 'layout' && profile && (
         <LayoutSheet profile={profile} agents={agents} onSave={(p) => (save(p), setSheet(null))} onNew={(t, agentId) => newProfile(undefined, t, agentId)}
           onDuplicate={() => newProfile(profile)} onExport={exportProfile} onImport={importProfile}
@@ -323,7 +349,7 @@ function DeckKey(props: { cell: number; button?: Button; editing: boolean; class
   const isFolder = b.action.type === 'page.open';
   return (
     <button className={`key ${props.className} ${editing ? 'editing' : ''}`} data-cell={props.cell}
-      style={b.color ? ({ '--key': b.color } as CSSProperties) : undefined}
+      style={b.color ? ({ '--key': b.color, color: inkFor(b.color) } as CSSProperties) : undefined}
       onClick={click} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onPointerLeave={() => clearTimeout(longPress.current)} onContextMenu={(e) => e.preventDefault()}
       aria-label={`${b.label || ACTIONS[b.action.type].name}${props.badge ? ` (${props.badge})` : ''}`}>

@@ -60,6 +60,11 @@ shortcut file are not launchable yet. `cmd` in a shortcut means the Windows key.
 - **Also run on** in the button editor sends one action to several computers. Lock, sleep and scripts ask for
   confirmation first when more than one computer is involved.
 - Buttons show live state: a ring when sound or microphone is muted, a green dot when an app button's app is running.
+- **Widgets** sit beside the keys (above them in portrait): clock, weather, media controls, processor and memory
+  load, and the Mac's volume with Sound, Mic and Awake switches. Weather needs a place (Settings → Weather) and
+  internet on the iPad; it asks [Open-Meteo](https://open-meteo.com) directly and nothing else leaves your network.
+- **Themes** (Settings → Theme): Ember, Neon horizon, Cherry blossom, Deep sea, Starry night, Winter magic,
+  Fireside, Cat café, Honey bear and Flat, each in light or dark.
 - **Layout → New profile** offers ready-made templates (Productivity, Development, Meetings, Media, Browser,
   System) built for the computer you pick. **Export to file / Import from file** move a profile between hubs;
   on import, buttons that point at unknown computers are aimed at your first computer.
@@ -125,6 +130,10 @@ node apps/hub/test/perf.ts   # button-press latency through the whole stack
 ## License
 
 Open source under the [MIT License](LICENSE): free for anyone to use, change and share, including commercially.
+
+The themes, their drawn wallpapers and the look of the widget cards are ported from
+[EmberDeck](https://github.com/morty8170/EmberDeck) (MIT, Copyright (c) 2026 EmberDeck Contributors; licence text in
+[licenses/EmberDeck-MIT.txt](licenses/EmberDeck-MIT.txt)).
 
 Design, protocol and file formats: [ARCHITECTURE.md](ARCHITECTURE.md). Security model and review:
 [SECURITY.md](SECURITY.md). Pending work: [TODO.md](TODO.md).

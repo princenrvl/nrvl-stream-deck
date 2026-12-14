@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { GRID_PRESETS, ProfileSchema, regrid, type DeviceInfo, type Profile } from '@nrvl/shared';
 import { createPairing, myDeviceId, pair, removeDevice, useHub } from './conn.ts';
 import { TEMPLATES } from './templates.ts';
+import { Wallpaper } from './Scenes.tsx';
+import { THEMES } from './themes.ts';
+import { loadPlace, savePlace, searchPlaces, type Place } from './Widgets.tsx';
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -41,7 +44,11 @@ export function PairScreen() {
   );
 }
 
-export function Settings({ devices, theme, setTheme, onClose }: { devices: DeviceInfo[]; theme: string; setTheme: (t: string) => void; onClose: () => void }) {
+type SettingsProps = {
+  devices: DeviceInfo[]; style: string; setStyle: (id: string) => void; scheme: string; setScheme: (s: string) => void; onClose: () => void;
+};
+
+export function Settings({ devices, style, setStyle, scheme, setScheme, onClose }: SettingsProps) {
   const { pairing } = useHub();
   return (
     <Sheet title="Settings" onClose={onClose}>
@@ -72,12 +79,22 @@ export function Settings({ devices, theme, setTheme, onClose }: { devices: Devic
           )}
         </div>
       )}
-      <h3>Appearance</h3>
-      <div className="row">
-        {[['', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([v, name]) => (
-          <button key={v} className={theme === v ? 'primary' : ''} onClick={() => setTheme(v!)}>{name}</button>
+      <h3>Theme</h3>
+      <div className="themes">
+        {THEMES.map((t) => (
+          <button key={t.id} className={`theme-choice ${style === t.id ? 'selected' : ''}`} onClick={() => setStyle(t.id)} aria-pressed={style === t.id}>
+            <span className="thumb"><Wallpaper id={t.scene} scheme={scheme === 'light' || scheme === 'dark' ? scheme : t.scheme} /></span>
+            <b>{t.name}</b>
+            <small>{t.tagline}</small>
+          </button>
         ))}
       </div>
+      <div className="row">
+        {[['', 'Theme default'], ['light', 'Light'], ['dark', 'Dark']].map(([v, name]) => (
+          <button key={v} className={scheme === v ? 'primary' : ''} onClick={() => setScheme(v!)}>{name}</button>
+        ))}
+      </div>
+      <WeatherPlace />
     </Sheet>
   );
 }
@@ -177,5 +194,41 @@ export function LayoutSheet({ profile, agents, onSave, onNew, onDuplicate, onExp
         </div>
       </form>
     </Sheet>
+  );
+}
+
+function WeatherPlace() {
+  const [place, setPlace] = useState(loadPlace);
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<Place[] | null>(null);
+  const [error, setError] = useState('');
+  async function search(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    try {
+      const results = await searchPlaces(query.trim());
+      setFound(results);
+      if (!results.length) setError('No place found with that name');
+    } catch {
+      setError('Search needs internet on this iPad');
+    }
+  }
+  const choose = (p: Place | null) => (savePlace(p), setPlace(p), setFound(null), setQuery(''));
+  return (
+    <>
+      <h3>Weather</h3>
+      <p className="note">{place ? <>Showing weather for <b>{place.name}</b>. </> : 'No place chosen yet. '}The iPad asks Open-Meteo directly; nothing else leaves your network.</p>
+      <form className="row" onSubmit={search}>
+        <label className="grow">City<input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="London" required /></label>
+        <button>Search</button>
+        {place && <button type="button" className="danger" onClick={() => choose(null)}>Remove</button>}
+      </form>
+      {error && <p className="error">{error}</p>}
+      {found && found.length > 0 && (
+        <ul className="list">
+          {found.map((p) => <li key={`${p.lat},${p.lon}`}><span className="grow">{p.name}</span><button onClick={() => choose(p)}>Use</button></li>)}
+        </ul>
+      )}
+    </>
   );
 }

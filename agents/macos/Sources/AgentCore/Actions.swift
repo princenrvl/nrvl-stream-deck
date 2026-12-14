@@ -7,6 +7,9 @@ public struct Status: Equatable {
     public var muted: Bool?
     public var micMuted: Bool?
     public var stayAwake: Bool
+    public var cpu: Int?
+    public var memUsed: UInt64?
+    public var memTotal: UInt64?
     public var apps: [String]
 }
 
@@ -178,7 +181,34 @@ public enum Actions {
         // Apps with a Dock icon, by name and bundle ID, so an app button can show whether its app is running.
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
             .flatMap { [$0.localizedName, $0.bundleIdentifier].compactMap { $0 } }
-        return Status(volume: volume, muted: muted, micMuted: inputVolume().map { $0 == 0 }, stayAwake: !awakeAssertions.isEmpty, apps: Array(Set(apps)).sorted())
+        return Status(volume: volume, muted: muted, micMuted: inputVolume().map { $0 == 0 }, stayAwake: !awakeAssertions.isEmpty, cpu: cpuLoad(), memUsed: memoryUsed(), memTotal: ProcessInfo.processInfo.physicalMemory, apps: Array(Set(apps)).sorted())
+    }
+
+    private static let host = mach_host_self()
+    private static var lastTicks: (busy: UInt64, total: UInt64)?
+
+    /// Processor load since the previous call, in percent. nil on the first call.
+    static func cpuLoad() -> Int? {
+        var info = host_cpu_load_info()
+        var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info>.stride / MemoryLayout<integer_t>.stride)
+        let result = withUnsafeMutablePointer(to: &info) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { host_statistics(host, HOST_CPU_LOAD_INFO, $0, &count) } }
+        guard result == KERN_SUCCESS else { return nil }
+        let t = info.cpu_ticks // user, system, idle, nice
+        let busy = UInt64(t.0) + UInt64(t.1) + UInt64(t.3), total = busy + UInt64(t.2)
+        defer { lastTicks = (busy, total) }
+        guard let last = lastTicks, total > last.total, busy >= last.busy else { return nil }
+        return min(100, Int((Double(busy - last.busy) / Double(total - last.total) * 100).rounded()))
+    }
+
+    /// Memory in use the way Activity Monitor counts "Memory Used": app memory + wired + compressed.
+    static func memoryUsed() -> UInt64? {
+        var stats = vm_statistics64()
+        var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.stride / MemoryLayout<integer_t>.stride)
+        let result = withUnsafeMutablePointer(to: &stats) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { host_statistics64(host, HOST_VM_INFO64, $0, &count) } }
+        guard result == KERN_SUCCESS else { return nil }
+        let pages = UInt64(stats.internal_page_count) - min(UInt64(stats.internal_page_count), UInt64(stats.purgeable_count))
+            + UInt64(stats.wire_count) + UInt64(stats.compressor_page_count)
+        return pages * UInt64(vm_kernel_page_size)
     }
 
     /// Held by this process, so macOS drops them by itself if the agent quits or crashes: the Mac never stays awake by accident.
