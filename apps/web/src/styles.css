@@ -153,10 +153,11 @@ header .chip, header button, header select, .banner { -webkit-backdrop-filter: v
 .empty-card p { color: var(--muted); font-size: .9rem; }
 
 /* Landscape (11" iPad: 1194 x 834): widgets on the left, keys on the right. */
-.widgets { width: clamp(280px, 31vw, 380px); flex: none; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.widgets .card { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; }
-.widgets .clock, .widgets .mac { flex-grow: .85; }
-.widgets .media { flex-grow: .7; }
+.widgets { width: clamp(280px, 31vw, 380px); flex: none; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+/* Cards share the spare height but never shrink below their content, so text keeps its padding on shorter
+   screens (the iPad's status bar, or Safari's toolbar, take 24-90px of the 834). */
+.widgets .card { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 14px 18px; }
+.widgets .card h3 { margin-bottom: 8px; }
 /* Portrait (834 x 1194): widgets in two columns above the keys. */
 @media (orientation: portrait) {
   .workspace { flex-direction: column; }
@@ -166,27 +167,42 @@ header .chip, header button, header select, .banner { -webkit-backdrop-filter: v
 }
 @media (orientation: landscape) { .grid { width: min(100%, calc((100dvh - 150px) * var(--cols) / var(--rows))); } }
 
+/* Shorter screens (Safari's toolbar, the status bar): tighter cards so all five still fit without scrolling. */
+@media (orientation: landscape) and (max-height: 860px) {
+  .widgets { gap: 10px; }
+  .widgets .card { padding: 10px 16px; }
+  .widgets .card h3 { margin-bottom: 4px; }
+  .clock .time { font-size: clamp(38px, 7.6vh, 60px); }
+  .weather .hours { margin-top: 6px; }
+  .weather .hours div { flex-direction: row; justify-content: center; gap: 4px; }
+  .weather .hours div span { display: none; }
+  .transport button { width: 44px; height: 44px; }
+  .transport .play { width: 50px; height: 50px; font-size: 22px; }
+  .switches { margin-top: 6px; }
+  .switches button { min-height: 42px; }
+}
 .clock { align-items: center; text-align: center; }
-.clock .time { font: 700 clamp(48px, 7.4vw, 78px)/1 var(--clock-font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.clock .time { font: 700 clamp(40px, min(7vw, 9vh), 76px)/1 var(--clock-font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .clock .time small { display: inline; font-size: .3em; margin-left: .3em; color: var(--muted); }
 .clock .date { margin-top: 6px; color: var(--muted); font-weight: 550; }
 
 .weather .now { display: flex; align-items: center; gap: 12px; }
-.weather .wicon { font-size: 40px; line-height: 1; }
-.weather .temp { font: 650 38px/1 var(--clock-font); }
-.weather .hours { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 10px; text-align: center; }
+.weather .wicon { font-size: clamp(30px, 4.6vh, 40px); line-height: 1; }
+.weather .temp { font: 650 clamp(28px, 4.4vh, 38px)/1 var(--clock-font); }
+.weather .now small { margin-top: 4px; }
+.weather .hours { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 12px; text-align: center; }
 .weather .hours div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .9rem; }
 
 .transport { display: flex; justify-content: center; align-items: center; gap: 18px; }
-.transport button { width: 54px; height: 54px; padding: 0; border-radius: 50%; font-size: 22px; background: transparent; border: 0; color: var(--text); }
-.transport .play { width: 70px; height: 70px; font-size: 28px; background: var(--accent); color: var(--accent-text); box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 40%, transparent); }
+.transport button { width: 50px; height: 50px; padding: 0; border-radius: 50%; font-size: 22px; background: transparent; border: 0; color: var(--text); }
+.transport .play { width: clamp(52px, 7.6vh, 64px); height: clamp(52px, 7.6vh, 64px); font-size: 28px; background: var(--accent); color: var(--accent-text); box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 40%, transparent); }
 
 .load { flex-direction: row !important; gap: 14px; }
 .load > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.load .big { font: 700 34px/1 var(--clock-font); font-variant-numeric: tabular-nums; }
+.load .big { font: 700 clamp(26px, 4vh, 34px)/1 var(--clock-font); font-variant-numeric: tabular-nums; }
 .load .big small { display: inline; font-size: .5em; margin-left: 2px; }
 .load .sub { margin-top: 2px; }
-.spark { width: 100%; height: 34px; margin-top: auto; padding-top: 6px; }
+.spark { width: 100%; height: clamp(22px, 3.6vh, 34px); margin-top: auto; padding-top: 6px; }
 .spark .line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .spark .area { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
 
@@ -194,7 +210,7 @@ header .chip, header button, header select, .banner { -webkit-backdrop-filter: v
 .mac .vol input { flex: 1; min-height: 32px; }
 .mac .vol b { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
 .switches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-.switches button { min-height: 52px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--key-bg); font-size: .9rem; }
+.switches button { min-height: 48px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--key-bg); font-size: .9rem; }
 .switches button small { font-size: .75rem; }
 .switches button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .switches button.on small { color: inherit; opacity: .8; }
