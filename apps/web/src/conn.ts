@@ -56,6 +56,7 @@ function connect() {
       case 'welcome':
         retry = 0;
         if (msg.newToken && creds) localStorage.setItem(CREDS_KEY, JSON.stringify((creds = { ...creds, token: msg.newToken })));
+        void reloadIfUpdated(); // the hub may have restarted because a new version was deployed
         return set({ link: 'online' });
       case 'state':
         return set({ devices: msg.devices, ...(msg.profiles && { profiles: msg.profiles }) });
@@ -99,7 +100,25 @@ const wake = () => {
   if (document.visibilityState !== 'visible') return;
   retry = 0;
   connect();
+  void reloadIfUpdated();
 };
+
+/** The built script a page loads, e.g. "/assets/index-VjO-iPLr.js". Undefined in development, which never reloads. */
+export const builtScript = (html: string) => html.match(/\/assets\/index-[\w-]+\.js/)?.[0];
+const running = builtScript(document.querySelector('script[type="module"][src]')?.getAttribute('src') ?? '');
+
+/**
+ * An app on the iPad's Home Screen keeps its old code in memory for days. When the hub serves a newer build,
+ * load it: checked on every (re)connect and whenever the app comes back to the screen. Never while a sheet is open,
+ * so an unsaved button or layout edit is not thrown away; the next check catches it.
+ */
+async function reloadIfUpdated() {
+  if (!running || document.querySelector('dialog[open]')) return;
+  try {
+    const latest = builtScript(await (await fetch('/', { cache: 'no-store' })).text());
+    if (latest && latest !== running) location.reload();
+  } catch { /* hub unreachable: try again on the next reconnect */ }
+}
 document.addEventListener('visibilitychange', wake);
 window.addEventListener('online', wake);
 connect();
