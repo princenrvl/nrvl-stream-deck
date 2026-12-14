@@ -19,6 +19,8 @@
 - Phase 6: backup → restore into an empty folder → hub starts with the same devices and the agent's old token works (automated test + CLI run on throwaway data); launchd plist validated with `plutil`; latency ~10 ms median, agent ~1% CPU.
 - Installed for real on this Mac with `./scripts/install-mac.sh` (2026-11-16): hub + agent run under launchd, this Mac is paired, e2e passed against them. Data: `~/.nrvl-stream-deck`.
 
+- 2026-12-07: native "Stay awake" action (`system.stayAwake`, macOS) pressed twice through the hub: assertion created and released, tile state followed.
+
 ## Not verified
 - Whether hub and agent come back after a logout or restart (they are installed as login items but no restart was done).
 **The Windows agent (`agents/windows`) was written on a Mac with no .NET SDK. It has never been compiled.**

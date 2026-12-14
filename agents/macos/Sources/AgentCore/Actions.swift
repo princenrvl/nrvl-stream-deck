@@ -1,10 +1,12 @@
 import AppKit
 import ApplicationServices
+import IOKit.pwr_mgt
 
 public struct Status: Equatable {
     public var volume: Int?
     public var muted: Bool?
     public var micMuted: Bool?
+    public var stayAwake: Bool
     public var apps: [String]
 }
 
@@ -16,7 +18,7 @@ public enum Actions {
         "app.launch", "url.open", "keyboard.shortcut", "text.type", "mouse.click",
         "volume.set", "volume.up", "volume.down", "volume.mute", "mic.mute",
         "media.playpause", "media.next", "media.previous", "brightness.up", "brightness.down",
-        "system.lock", "system.sleep", "script.run",
+        "system.lock", "system.sleep", "system.stayAwake", "script.run",
     ]
 
     static let keyCodes: [String: CGKeyCode] = [
@@ -154,6 +156,8 @@ public enum Actions {
         case "system.lock":
             try requireAccessibility()
             try pressKey(12, [.maskCommand, .maskControl]) // ctrl+cmd+Q, the system "Lock Screen" shortcut
+        case "system.stayAwake":
+            try setStayAwake(try wantedMute(params, current: !awakeAssertions.isEmpty))
         case "system.sleep":
             guard FileManager.default.isExecutableFile(atPath: "/usr/bin/pmset") else { throw AgentError("pmset is not available") }
             // Sleep a moment later so the result reaches the hub before the network goes down.
@@ -174,7 +178,28 @@ public enum Actions {
         // Apps with a Dock icon, by name and bundle ID, so an app button can show whether its app is running.
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
             .flatMap { [$0.localizedName, $0.bundleIdentifier].compactMap { $0 } }
-        return Status(volume: volume, muted: muted, micMuted: inputVolume().map { $0 == 0 }, apps: Array(Set(apps)).sorted())
+        return Status(volume: volume, muted: muted, micMuted: inputVolume().map { $0 == 0 }, stayAwake: !awakeAssertions.isEmpty, apps: Array(Set(apps)).sorted())
+    }
+
+    /// Held by this process, so macOS drops them by itself if the agent quits or crashes: the Mac never stays awake by accident.
+    private static var awakeAssertions: [IOPMAssertionID] = []
+
+    static func setStayAwake(_ on: Bool) throws {
+        if !on {
+            awakeAssertions.forEach { IOPMAssertionRelease($0) }
+            awakeAssertions = []
+            return
+        }
+        guard awakeAssertions.isEmpty else { return }
+        // Same as `caffeinate -dis`: no display sleep, no idle sleep, no system sleep while on power.
+        for type in [kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionTypePreventUserIdleSystemSleep, kIOPMAssertionTypePreventSystemSleep] {
+            var id: IOPMAssertionID = 0
+            guard IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), "NRVL Stream Deck: stay awake" as CFString, &id) == kIOReturnSuccess else {
+                try setStayAwake(false)
+                throw AgentError("macOS refused to keep the Mac awake")
+            }
+            awakeAssertions.append(id)
+        }
     }
 
     private static var inputVolumeBeforeMute = 75

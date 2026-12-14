@@ -65,6 +65,18 @@ final class AgentCoreTests: XCTestCase {
         XCTAssertThrowsError(try Actions.typingPlan(["text": String(repeating: "x", count: 501)]))
     }
 
+    func testStayAwakeHoldsAndReleasesTheAssertion() throws {
+        XCTAssertFalse(Actions.status().stayAwake)
+        try Actions.perform(type: "system.stayAwake", params: [:])
+        XCTAssertTrue(Actions.status().stayAwake)
+        try Actions.perform(type: "system.stayAwake", params: ["state": "on"])
+        XCTAssertTrue(Actions.status().stayAwake, "on while on stays on")
+        try Actions.perform(type: "system.stayAwake", params: [:])
+        XCTAssertFalse(Actions.status().stayAwake)
+        try Actions.perform(type: "system.stayAwake", params: ["state": "off"])
+        XCTAssertFalse(Actions.status().stayAwake)
+    }
+
     func testScriptsMustBeAllowListedLocally() throws {
         let scripts = ["ok": "/bin/ls", "missing": "/no/such/file", "relative": "bin/ls"]
         XCTAssertEqual(try Actions.scriptPath(["name": "ok"], scripts: scripts), "/bin/ls")

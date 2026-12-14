@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- New macOS action "Stay awake" (`system.stayAwake`): keeps the Mac and display awake with a native power assertion; the tile shows a ring and "on" while active.
+
 ## 1.0.0 — 2026-11-16
 - One-command install/update for the hub Mac (`scripts/install-mac.sh`), uninstall script, Windows install script (untested).
 - Hub auto-start at login (`npm run service …`), automatic daily backups (7 kept), `npm run backup` / `restore`, `npm run audit`.

@@ -10,6 +10,7 @@ test('actions: valid ones pass', () => {
   assert.ok(ok({ type: 'url.open', params: { url: 'https://example.com/a?b=1' } }));
   assert.ok(ok({ type: 'keyboard.shortcut', params: { modifiers: ['cmd', 'shift'], key: '4' } }));
   assert.ok(ok({ type: 'media.playpause', params: {} }));
+  assert.ok(ok({ type: 'system.stayAwake', params: {} }) && ok({ type: 'system.stayAwake', params: { state: 'on' } }));
 });
 
 test('actions: hostile or malformed ones are rejected', () => {
@@ -19,6 +20,7 @@ test('actions: hostile or malformed ones are rejected', () => {
   assert.ok(!ok({ type: 'app.launch', params: { app: '--args' } }), 'flag injection');
   assert.ok(!ok({ type: 'app.launch', params: { app: 'a\nb' } }), 'control chars');
   assert.ok(!ok({ type: 'volume.set', params: { level: 101 } }));
+  assert.ok(!ok({ type: 'system.stayAwake', params: { state: 'forever' } }));
   assert.ok(!ok({ type: 'volume.set', params: { level: 10, extra: 1 } }), 'unknown params');
   assert.ok(!ok({ type: 'keyboard.shortcut', params: { modifiers: ['hyper'], key: 'a' } }));
   assert.ok(!ok({ type: 'media.next', params: {}, extra: true }), 'unknown top-level field');

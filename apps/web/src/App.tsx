@@ -217,12 +217,12 @@ export function App() {
               // Live state reported by the button's (first) computer.
               const st = targets[0]?.online ? targets[0].status : null;
               const type = b?.action.type;
-              const active = (type === 'volume.mute' && st?.muted) || (type === 'mic.mute' && st?.micMuted);
+              const active = (type === 'volume.mute' && st?.muted) || (type === 'mic.mute' && st?.micMuted) || (type === 'system.stayAwake' && st?.stayAwake);
               const live = type === 'app.launch' && st?.apps?.some((x) => appKey(x) === appKey(b!.action.params.app));
               return (
                 <DeckKey key={`${page.id}:${cell}`} cell={cell} button={b} editing={editing}
                   className={[b && flash[b.id], offline && 'offline', unsupported && 'disabled', active && 'active', live && 'live'].filter(Boolean).join(' ')}
-                  badge={offline ? 'offline' : down ? `${down} offline` : unsupported ? 'unsupported' : active ? 'muted' : ''}
+                  badge={offline ? 'offline' : down ? `${down} offline` : unsupported ? 'unsupported' : active ? (type === 'system.stayAwake' ? 'on' : 'muted') : ''}
                   onPress={() => b && press(b)} onEdit={() => setEditCell(cell)} onMove={(to) => moveButton(cell, to)} />
               );
             })}

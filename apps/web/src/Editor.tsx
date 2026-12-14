@@ -87,10 +87,12 @@ function ActionForm(props: { value: Draft; onChange: (d: Draft) => void; ctx: Co
         </label>
       )}
       {type === 'volume.set' && <label>Level: {Number(params.level)}%<input type="range" min={0} max={100} value={Number(params.level)} onChange={(e) => set({ level: Number(e.target.value) })} /></label>}
-      {(type === 'volume.mute' || type === 'mic.mute') && (
+      {(type === 'volume.mute' || type === 'mic.mute' || type === 'system.stayAwake') && (
         <label>When pressed
           <select value={String(params.state ?? 'toggle')} onChange={(e) => set(e.target.value === 'toggle' ? {} : { state: e.target.value })}>
-            <option value="toggle">Toggle</option><option value="on">Always mute</option><option value="off">Always unmute</option>
+            <option value="toggle">Toggle</option>
+            <option value="on">{type === 'system.stayAwake' ? 'Always keep awake' : 'Always mute'}</option>
+            <option value="off">{type === 'system.stayAwake' ? 'Always allow sleep' : 'Always unmute'}</option>
           </select>
         </label>
       )}

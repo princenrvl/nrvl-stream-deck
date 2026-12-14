@@ -32,8 +32,8 @@ export function parseShortcut(text: string): { modifiers: Modifier[]; key: strin
 // ---------- actions ----------
 const id = z.string().min(1).max(64);
 const noParams = z.strictObject({});
-// Mute actions toggle by default; macros can ask for a definite state so they are repeatable.
-const muteParams = z.strictObject({ state: z.enum(['toggle', 'on', 'off']).optional() });
+// On/off actions toggle by default; macros can ask for a definite state so they are repeatable.
+const switchParams = z.strictObject({ state: z.enum(['toggle', 'on', 'off']).optional() });
 const httpUrl = z.string().max(2000).refine((u) => {
   try {
     return ['http:', 'https:'].includes(new URL(u).protocol);
@@ -66,14 +66,15 @@ export const ACTIONS = {
   'volume.set': def('Set volume', 'Set output volume to a fixed level.', z.strictObject({ level: z.number().int().min(0).max(100) })),
   'volume.up': def('Volume up', 'Raise output volume one step.', noParams),
   'volume.down': def('Volume down', 'Lower output volume one step.', noParams),
-  'volume.mute': def('Mute / unmute sound', 'Mute, unmute or toggle the speakers.', muteParams),
-  'mic.mute': def('Mute / unmute microphone', 'Mute, unmute or toggle the microphone.', muteParams),
+  'volume.mute': def('Mute / unmute sound', 'Mute, unmute or toggle the speakers.', switchParams),
+  'mic.mute': def('Mute / unmute microphone', 'Mute, unmute or toggle the microphone.', switchParams),
   'media.playpause': def('Play / pause', 'Toggle media playback.', noParams),
   'media.next': def('Next track', 'Skip to the next track.', noParams),
   'media.previous': def('Previous track', 'Go to the previous track.', noParams),
   'brightness.up': def('Brightness up', 'Raise the built-in display brightness one step.', noParams, ['macos']),
   'brightness.down': def('Brightness down', 'Lower the built-in display brightness one step.', noParams, ['macos']),
   'system.lock': def('Lock computer', 'Lock the screen.', noParams, BOTH, true),
+  'system.stayAwake': def('Stay awake', 'Keep the computer and its display from sleeping, until turned off or the agent restarts.', switchParams, ['macos']),
   'system.sleep': def('Sleep computer', 'Put the computer to sleep.', noParams, BOTH, true),
   'script.run': def('Run script', 'Run a script that has been allow-listed on that computer (see README).',
     z.strictObject({ name: z.string().min(1).max(60).regex(/^[\w .-]+$/, 'Invalid script name') }), BOTH, true),
@@ -273,6 +274,7 @@ export const AgentStatusSchema = z.strictObject({
   volume: z.number().min(0).max(100).nullable(),
   muted: z.boolean().nullable(),
   micMuted: z.boolean().nullable().optional(),
+  stayAwake: z.boolean().optional(), // system.stayAwake is holding the computer awake
   apps: z.array(z.string().max(200)).max(300).optional(), // names of running apps, for "is it running" button state
   scripts: z.array(z.string().max(60)).max(50).optional(), // names allow-listed on that computer for script.run
 });

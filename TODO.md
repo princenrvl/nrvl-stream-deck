@@ -16,7 +16,7 @@
 - [ ] Not exercised end to end on this Mac (they would disturb the session): text typing, mouse click,
       brightness keys, lock, sleep, and an "also run on" button with two real computers
 - [ ] Not exercised in a browser: export/import of a profile file, macro Cancel button (hub side is tested)
-- [ ] Later: now-playing state (no public macOS API), running-app state for macro buttons, reorder macro steps by drag
+- [ ] Later: `system.stayAwake` on Windows (PowerCreateRequest/PowerSetRequest); now-playing state (no public macOS API), running-app state for macro buttons, reorder macro steps by drag
 
 ## Phase 6 — Hardening (done 2026-11-16)
 - [x] `./scripts/install-mac.sh` run for real on this Mac (2026-11-16): hub and agent installed as login items,
