@@ -57,6 +57,46 @@ struct AudioDevice: Equatable {
         for _ in 0..<10 where muted(direction) != on { usleep(50_000) }
     }
 
+    // ---------- monitors whose sound hangs ----------
+
+    private static let repairQueue = DispatchQueue(label: "nrvl.audio-repair")
+
+    /// macOS's audio link to a monitor can hang (seen with a BenQ over DisplayPort): no sound, and video players freeze
+    /// waiting for it. Checks the current output in the background and restarts its link if so. Works on any switch,
+    /// whether made on the deck or in the menu bar.
+    static func repairOutputIfStuck() {
+        guard let device = current(.output), [kAudioDeviceTransportTypeDisplayPort, kAudioDeviceTransportTypeHDMI].contains(device.transport ?? 0) else { return }
+        repairQueue.async {
+            guard !device.acceptsSound() else { return }
+            device.restartLink()
+            logEvent("warn", "audio.output_was_stuck", ["device": device.name, "repaired": device.acceptsSound()])
+        }
+    }
+
+    /// Plays a moment of silence and sees whether the device asks for it. A hung one makes this take about 11 seconds.
+    func acceptsSound() -> Bool {
+        let asked = DispatchSemaphore(value: 0)
+        var proc: AudioDeviceIOProcID?
+        guard AudioDeviceCreateIOProcIDWithBlock(&proc, id, nil, { _, _, _, output, _ in
+            for buffer in UnsafeMutableAudioBufferListPointer(output) { memset(buffer.mData, 0, Int(buffer.mDataByteSize)) }
+            asked.signal()
+        }) == noErr, let proc else { return false }
+        defer { AudioDeviceDestroyIOProcID(id, proc) }
+        guard AudioDeviceStart(id, proc) == noErr else { return false }
+        defer { AudioDeviceStop(id, proc) }
+        return asked.wait(timeout: .now() + 2) == .success
+    }
+
+    /// Changing the sample rate and back makes macOS set the link up again.
+    func restartLink() {
+        var a = Self.address(kAudioDevicePropertyNominalSampleRate), rate = Float64(0), size = UInt32(MemoryLayout<Float64>.size)
+        guard AudioObjectGetPropertyData(id, &a, 0, nil, &size, &rate) == noErr else { return }
+        for var next in [rate == 44100 ? 48000 : 44100, rate] {
+            AudioObjectSetPropertyData(id, &a, 0, nil, size, &next)
+            usleep(1_000_000)
+        }
+    }
+
     private static func address(_ selector: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }

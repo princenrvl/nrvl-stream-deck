@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Mac agent: notices when macOS's sound link to a monitor hangs (no sound, frozen videos) and restarts it.
 - Sound card: shows and switches the Mac's speaker and microphone; also available as button actions.
 - Mic mute uses the microphone's own mute switch, so it works on microphones without a volume setting.
 - New action "Lock iPad", through a shortcut in Apple's Shortcuts app.

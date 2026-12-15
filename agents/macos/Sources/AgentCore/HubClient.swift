@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// TLS trust for the hub's private CA. With an anchor, only certificates issued by that CA (and matching the
@@ -51,6 +52,9 @@ public final class HubClient {
     public func start() {
         connect()
         Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.pushStatus() }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { AudioDevice.repairOutputIfStuck() } // once the monitor is back
+        }
         Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             guard let self, self.task != nil else { return }
             // A Wi-Fi drop often leaves the socket half-open, and URLSession can sit on a connect attempt
@@ -110,6 +114,7 @@ public final class HubClient {
     private func pushStatus(force: Bool = false) {
         guard authenticated else { return }
         let s = Actions.status()
+        if s.output != lastStatus?.output { AudioDevice.repairOutputIfStuck() }
         guard force || s != lastStatus else { return }
         lastStatus = s
         send(["t": "status", "capabilities": capabilities,
