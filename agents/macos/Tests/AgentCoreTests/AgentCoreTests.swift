@@ -77,6 +77,20 @@ final class AgentCoreTests: XCTestCase {
         XCTAssertFalse(Actions.status().stayAwake)
     }
 
+    func testMonitorIdentityAndPackets() {
+        XCTAssertEqual(MonitorAudio.identity(uid: "09D18C80-0000-0000-0000-000000000000"), .init(vendor: 0x09D1, model: 0x808C)) // BenQ PD2730S
+        XCTAssertEqual(MonitorAudio.identity(uid: "10AC6D42-0000-0000-0000-000000000000"), .init(vendor: 0x10AC, model: 0x426D)) // Dell U2723QE
+        XCTAssertNil(MonitorAudio.identity(uid: "BuiltInSpeakerDevice"))
+        XCTAssertNil(MonitorAudio.identity(uid: ""))
+        XCTAssertEqual(MonitorAudio.readPacket(0x10), [0x82, 0x01, 0x10, 0xAC])
+        XCTAssertEqual(MonitorAudio.writePacket(0x62, 25), [0x84, 0x03, 0x62, 0x00, 0x19, 0xC3])
+        let reply: [UInt8] = [0x6E, 0x88, 0x02, 0x00, 0x62, 0x00, 0x00, 0x64, 0x00, 0x19, 0, 0]
+        XCTAssertEqual(MonitorAudio.parseReply(reply, code: 0x62)?.current, 25)
+        XCTAssertEqual(MonitorAudio.parseReply(reply, code: 0x62)?.max, 100)
+        XCTAssertNil(MonitorAudio.parseReply(reply, code: 0x8D), "reply to another question")
+        XCTAssertNil(MonitorAudio.parseReply([0x6E, 0x80, 0xBE], code: 0x62), "busy")
+    }
+
     func testLoadAndMemoryAreReported() {
         _ = Actions.status()
         usleep(200_000)

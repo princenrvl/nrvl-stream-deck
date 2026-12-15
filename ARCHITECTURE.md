@@ -110,7 +110,9 @@ pings and reconnect with backoff when the line goes quiet. An execution with no 
 
 - iOS only accepts the hub's certificate after the CA is installed *and* switched on in Certificate Trust Settings.
 - macOS keyboard and media-key events need the Accessibility permission, granted per binary path.
-- Output devices without software volume (some HDMI/DisplayPort) report no volume; volume actions fail honestly.
+- macOS has no volume for most DisplayPort/HDMI outputs. On Apple silicon the agent then sets the monitor's own volume
+  and mute over the video cable (DDC/CI, `MonitorAudio.swift`); a monitor without a mute command is muted by volume 0.
+  Outputs that answer neither (some TVs, docks, adapters) report no volume, and volume actions fail honestly.
 - Windows drops injected key presses aimed at administrator windows and the lock screen; the agent reports that as a failure.
 - Windows app launch is limited to Start Menu shortcuts, bare program names and full .exe paths, so a button can
   never open a document, script or URL through `app.launch`.

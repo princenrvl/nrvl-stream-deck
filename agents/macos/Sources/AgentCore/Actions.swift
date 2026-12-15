@@ -136,10 +136,17 @@ public enum Actions {
                 guard let ev = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at, mouseButton: left ? .left : .right) else { throw AgentError("Could not create mouse event") }
                 ev.post(tap: .cghidEventTap)
             }
-        case "volume.set": try setVolume(try volumeLevel(params))
-        case "volume.up": try setVolume(min(100, try currentVolume() + 6))
-        case "volume.down": try setVolume(max(0, try currentVolume() - 6))
+        case "volume.set":
+            let level = try volumeLevel(params)
+            if let monitor = monitorOutput() { try monitor.setVolume(level) } else { try setVolume(level) }
+        case "volume.up", "volume.down":
+            let delta = type == "volume.up" ? 6 : -6
+            if let monitor = monitorOutput() { try monitor.step(delta) } else { try setVolume(min(100, max(0, try currentVolume() + delta))) }
         case "volume.mute":
+            if let monitor = monitorOutput() {
+                guard let before = monitor.state(maxAge: 2)?.muted else { throw AgentError("This monitor does not answer volume commands over its cable") }
+                return try monitor.setMuted(try wantedMute(params, current: before))
+            }
             guard let before = status().muted else { throw AgentError("The current output device has no mute control") }
             let want = try wantedMute(params, current: before)
             _ = try script("set volume output muted \(want)")
@@ -172,12 +179,19 @@ public enum Actions {
         }
     }
 
+    /// macOS's own volume of the current output; nil when it has none ("missing value" arrives as a non-numeric descriptor).
+    private static func systemVolume() -> Int? {
+        (try? script("output volume of (get volume settings)")).flatMap { $0.descriptorType == typeSInt32 ? Int($0.int32Value) : nil }
+    }
+
+    /// The monitor playing the sound, when macOS itself cannot control its volume.
+    private static func monitorOutput() -> MonitorAudio? { systemVolume() == nil ? MonitorAudio.current() : nil }
+
     public static func status() -> Status {
-        let v = try? script("output volume of (get volume settings)")
+        var volume = systemVolume()
         let m = try? script("output muted of (get volume settings)")
-        // "missing value" (e.g. HDMI output without software volume) arrives as a non-numeric descriptor.
-        let volume = v.flatMap { $0.descriptorType == typeSInt32 ? Int($0.int32Value) : nil }
-        let muted = m.flatMap { [typeTrue, typeFalse, typeBoolean].contains($0.descriptorType) ? $0.booleanValue : nil }
+        var muted = m.flatMap { [typeTrue, typeFalse, typeBoolean].contains($0.descriptorType) ? $0.booleanValue : nil }
+        if volume == nil, let monitor = MonitorAudio.current()?.state() { (volume, muted) = (monitor.volume, monitor.muted) }
         // Apps with a Dock icon, by name and bundle ID, so an app button can show whether its app is running.
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
             .flatMap { [$0.localizedName, $0.bundleIdentifier].compactMap { $0 } }
