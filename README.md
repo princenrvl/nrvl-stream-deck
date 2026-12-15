@@ -27,13 +27,14 @@ Then:
    `~/Library/Application Support/NRVLStreamDeck/nrvl-agent` under **System Settings → Privacy & Security →
    Accessibility**. Volume, app launching, websites and scripts work without it.
 
-**Update:** get the new code and run `./scripts/install-mac.sh` again (re-enable Accessibility afterwards; macOS
-ties the permission to the exact binary). The iPad app updates itself the next time it opens.
+**Update:** get the new code and run `./scripts/install-mac.sh` again. It signs the agent with a
+certificate kept in your login keychain, so the Accessibility permission survives updates. The iPad app updates itself the next time it opens.
 **Remove:** `./scripts/uninstall-mac.sh` (keeps your data).
 
 ### More computers
 
-Another Mac: copy this folder to it, `swift build -c release --package-path agents/macos`, then on the hub run
+Another Mac: copy this folder to it, `swift build -c release --package-path agents/macos` and
+`scripts/sign-agent.sh agents/macos/.build/release/nrvl-agent`, then on the hub run
 `npm run pair agent` and on that Mac `agents/macos/.build/release/nrvl-agent pair nrvl1.…` followed by
 `… nrvl-agent install`.
 

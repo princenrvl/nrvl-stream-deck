@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The Mac agent is signed with a certificate made on your Mac (`scripts/sign-agent.sh`, run by the installer), so its Accessibility permission survives updates.
 - Widgets: graphics (GPU) load beside processor and memory; the media card is gone (Play / Pause and Next remain available as buttons).
 - Mac agent: volume and mute now work when the sound plays through a monitor macOS cannot control (DDC/CI over the video cable, Apple silicon).
 - Redesign after EmberDeck: ten themes with drawn wallpapers and glass cards, chosen per iPad in Settings.

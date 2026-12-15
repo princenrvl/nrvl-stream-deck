@@ -18,6 +18,7 @@ npm run build
 say "Building the Mac agent"
 swift build -c release --package-path agents/macos
 AGENT="agents/macos/.build/release/nrvl-agent"
+scripts/sign-agent.sh "$AGENT" || echo "Not signed: the agent works, but loses its Accessibility permission with every update."
 
 say "Starting the hub (and at every login)"
 node apps/hub/src/cli.ts service install
@@ -44,6 +45,6 @@ Done.
   1. New iPad: open the "Install the certificate first" address above on the iPad and follow the three steps.
   2. Scan the QR code with the iPad camera, then Share -> Add to Home Screen.
   3. For keyboard shortcuts, media keys, typing and lock: System Settings -> Privacy & Security -> Accessibility,
-     enable ~/Library/Application Support/NRVLStreamDeck/nrvl-agent (again after every update).
+     enable ~/Library/Application Support/NRVLStreamDeck/nrvl-agent (once; the signature keeps it across updates).
 To update later: get the new code and run this script again.
 TXT

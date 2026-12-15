@@ -45,6 +45,7 @@ full administrator of the deck.
   information, but an attacker on the network at that exact moment could substitute their own. Compare the
   certificate name ("NRVL Stream Deck Local CA") and, if in doubt, pair with the hub Mac next to you.
 - **Backups contain the CA private key.** The archive is written with mode 600; store it accordingly.
-- **The binaries are not code-signed or notarised.** macOS therefore ties the Accessibility permission to each
-  build, and Windows SmartScreen may warn about the agent.
+- **The binaries are not notarised.** The Mac agent is signed with a self-made certificate whose private key sits in
+  your login keychain (not exportable; codesign may use it). Whoever can sign with it can make a program that inherits
+  the agent's Accessibility permission. Windows SmartScreen may warn about the Windows agent.
 - **The Windows agent's TLS pinning and input code have never run.** Treat that agent as unreviewed in practice.
