@@ -188,7 +188,17 @@ function LoadCard({ mac }: { mac?: DeviceInfo }) {
   );
 }
 
-// ---------- the Mac: volume and switches ----------
+// ---------- sound: speaker, microphone, volume and switches ----------
+/** Also lists the chosen device while it is unplugged, so a picker never shows a different one than is set. */
+export function DeviceOptions({ devices = [], current }: { devices?: { id: string; name: string }[]; current?: string | null }) {
+  return (
+    <>
+      {!devices.some((d) => d.id === current) && <option value={current ?? ''}>{current ? 'Not connected' : 'Choose…'}</option>}
+      {devices.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+    </>
+  );
+}
+
 function MacCard({ mac, run }: { mac?: DeviceInfo; run: (t: Action['type'], p?: Record<string, unknown>) => void }) {
   const s = mac?.online ? mac.status : null;
   const [drag, setDrag] = useState<number | null>(null);
@@ -200,7 +210,16 @@ function MacCard({ mac, run }: { mac?: DeviceInfo; run: (t: Action['type'], p?: 
   const can = (t: string) => !!s && !!mac?.capabilities.includes(t);
   return (
     <section className="card mac" aria-label={mac?.name ?? 'Computer'}>
-      <h3><span className={`dot ${mac?.online ? 'on' : 'off'}`} />{mac?.name ?? 'No computer'}{mac && !mac.online && ' · offline'}</h3>
+      {s?.outputs?.length ? (
+        <div className="devices">
+          <label>Speaker
+            <select value={s.output ?? ''} onChange={(e) => run('audio.output', { device: e.target.value })}><DeviceOptions devices={s.outputs} current={s.output} /></select>
+          </label>
+          <label>Microphone
+            <select value={s.input ?? ''} onChange={(e) => run('audio.input', { device: e.target.value })}><DeviceOptions devices={s.inputs} current={s.input} /></select>
+          </label>
+        </div>
+      ) : <h3><span className={`dot ${mac?.online ? 'on' : 'off'}`} />{mac?.name ?? 'No computer'}{mac && !mac.online && ' · offline'}</h3>}
       <div className="vol">
         <span aria-hidden="true">{s?.muted ? '🔇' : '🔊'}</span>
         <input type="range" min={0} max={100} value={volume ?? 0} disabled={volume == null} aria-label="Volume"
@@ -209,7 +228,7 @@ function MacCard({ mac, run }: { mac?: DeviceInfo; run: (t: Action['type'], p?: 
       </div>
       <div className="switches">
         <button className={s?.muted ? 'on' : ''} disabled={!can('volume.mute')} onClick={() => run('volume.mute')}>Sound<small>{s?.muted ? 'Muted' : 'On'}</small></button>
-        <button className={s?.micMuted ? 'on' : ''} disabled={!can('mic.mute')} onClick={() => run('mic.mute')}>Mic<small>{s?.micMuted ? 'Muted' : 'On'}</small></button>
+        <button className={s?.micMuted ? 'on' : ''} disabled={!can('mic.mute') || s?.micMuted == null} onClick={() => run('mic.mute')}>Mic<small>{s?.micMuted == null ? 'No mute' : s.micMuted ? 'Muted' : 'On'}</small></button>
         <button className={s?.stayAwake ? 'on' : ''} disabled={!can('system.stayAwake')} onClick={() => run('system.stayAwake')}>Awake<small>{s?.stayAwake ? 'On' : 'Off'}</small></button>
       </div>
     </section>

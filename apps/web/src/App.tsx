@@ -85,6 +85,8 @@ export function App() {
       const id = String(action.params.pageId);
       if (!profile?.pages.some((p) => p.id === id)) return setToast('That folder no longer exists');
       setStack((s) => [...s, id]);
+    } else if (action.type === 'ipad.lock') {
+      location.href = 'shortcuts://run-shortcut?name=Lock%20iPad'; // a web app cannot lock the iPad; Apple's Shortcuts app can
     } else if (action.type === 'profile.switch') {
       const id = String(action.params.profileId);
       if (!hub.profiles.some((p) => p.id === id)) return setToast('That profile no longer exists');
@@ -94,7 +96,7 @@ export function App() {
 
   async function press(b: Button) {
     const { type } = b.action;
-    if (type === 'page.open' || type === 'profile.switch') return navigate(b.action);
+    if (type === 'page.open' || type === 'profile.switch' || type === 'ipad.lock') return navigate(b.action);
     if (flash[b.id] === 'running') return;
     const mark = (f?: Flash) => setFlash((s) => ({ ...s, [b.id]: f }));
     let r: Result;

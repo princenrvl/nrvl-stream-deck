@@ -113,7 +113,8 @@ public final class HubClient {
         guard force || s != lastStatus else { return }
         lastStatus = s
         send(["t": "status", "capabilities": capabilities,
-              "status": ["volume": s.volume as Any? ?? NSNull(), "muted": s.muted as Any? ?? NSNull(), "micMuted": s.micMuted as Any? ?? NSNull(), "stayAwake": s.stayAwake, "cpu": s.cpu as Any? ?? NSNull(), "gpu": s.gpu as Any? ?? NSNull(), "memUsed": s.memUsed as Any? ?? NSNull(), "memTotal": s.memTotal as Any? ?? NSNull(),
+              "status": ["volume": s.volume as Any? ?? NSNull(), "muted": s.muted as Any? ?? NSNull(), "micMuted": s.micMuted as Any? ?? NSNull(), "stayAwake": s.stayAwake,
+                         "outputs": s.outputs, "output": s.output as Any? ?? NSNull(), "inputs": s.inputs, "input": s.input as Any? ?? NSNull(), "cpu": s.cpu as Any? ?? NSNull(), "gpu": s.gpu as Any? ?? NSNull(), "memUsed": s.memUsed as Any? ?? NSNull(), "memTotal": s.memTotal as Any? ?? NSNull(),
                          "apps": Array(s.apps.prefix(300)).map { String($0.prefix(200)) }, "scripts": (config.scripts ?? [:]).keys.sorted().prefix(50).map { $0 }]])
     }
 

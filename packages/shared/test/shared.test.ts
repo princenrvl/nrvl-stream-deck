@@ -21,6 +21,7 @@ test('actions: hostile or malformed ones are rejected', () => {
   assert.ok(!ok({ type: 'app.launch', params: { app: 'a\nb' } }), 'control chars');
   assert.ok(!ok({ type: 'volume.set', params: { level: 101 } }));
   assert.ok(!ok({ type: 'system.stayAwake', params: { state: 'forever' } }));
+  assert.ok(ok({ type: 'audio.output', params: { device: 'BuiltInSpeakerDevice' } }) && !ok({ type: 'audio.input', params: { device: '' } }));
   assert.ok(!ok({ type: 'volume.set', params: { level: 10, extra: 1 } }), 'unknown params');
   assert.ok(!ok({ type: 'keyboard.shortcut', params: { modifiers: ['hyper'], key: 'a' } }));
   assert.ok(!ok({ type: 'media.next', params: {}, extra: true }), 'unknown top-level field');

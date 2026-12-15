@@ -91,6 +91,17 @@ final class AgentCoreTests: XCTestCase {
         XCTAssertNil(MonitorAudio.parseReply([0x6E, 0x80, 0xBE], code: 0x62), "busy")
     }
 
+    func testAudioDevicesAreListedAndUnknownOnesRefused() {
+        let s = Actions.status()
+        for (list, current) in [(s.outputs, s.output), (s.inputs, s.input)] where !list.isEmpty {
+            XCTAssertTrue(list.contains { $0["id"] == current }, "the current device is one of those offered")
+            XCTAssertFalse(list.contains { $0["name"] == "" })
+        }
+        XCTAssertThrowsError(try Actions.perform(type: "audio.output", params: ["device": "no-such-device"]))
+        XCTAssertThrowsError(try Actions.perform(type: "audio.input", params: [:]))
+        XCTAssertEqual(Actions.status().output, s.output, "a refused switch changes nothing")
+    }
+
     func testLoadAndMemoryAreReported() {
         _ = Actions.status()
         usleep(200_000)

@@ -200,6 +200,9 @@ header .chip, header button, header select, .banner { -webkit-backdrop-filter: v
 .spark .line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .spark .area { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
 
+.devices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.devices label { min-width: 0; gap: 4px; font-size: .75rem; }
+.devices select { min-height: 38px; padding: 0 10px; font-size: .85rem; font-weight: 600; background: var(--key-bg); text-overflow: ellipsis; }
 .mac .vol { display: flex; align-items: center; gap: 10px; }
 .mac .vol input { flex: 1; min-height: 32px; }
 .mac .vol b { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }

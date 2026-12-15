@@ -6,6 +6,10 @@ public struct Status: Equatable {
     public var volume: Int?
     public var muted: Bool?
     public var micMuted: Bool?
+    public var outputs: [[String: String]]
+    public var output: String?
+    public var inputs: [[String: String]]
+    public var input: String?
     public var stayAwake: Bool
     public var cpu: Int?
     public var gpu: Int?
@@ -20,7 +24,7 @@ public struct Status: Equatable {
 public enum Actions {
     public static let supported = [
         "app.launch", "url.open", "keyboard.shortcut", "text.type", "mouse.click",
-        "volume.set", "volume.up", "volume.down", "volume.mute", "mic.mute",
+        "volume.set", "volume.up", "volume.down", "volume.mute", "mic.mute", "audio.output", "audio.input",
         "media.playpause", "media.next", "media.previous", "brightness.up", "brightness.down",
         "system.lock", "system.sleep", "system.stayAwake", "script.run",
     ]
@@ -153,12 +157,18 @@ public enum Actions {
             _ = try script("set volume output muted \(want)")
             guard status().muted == want else { throw AgentError("Mute did not change") }
         case "mic.mute":
-            // macOS has no microphone mute switch; input volume 0 is the system-wide equivalent.
-            guard let level = inputVolume() else { throw AgentError("The current input device has no volume control") }
-            let want = try wantedMute(params, current: level == 0)
-            if want, level > 0 { inputVolumeBeforeMute = level }
-            _ = try script("set volume input volume \(want ? 0 : inputVolumeBeforeMute)")
-            guard (inputVolume() == 0) == want else { throw AgentError("Microphone mute did not change") }
+            guard let before = micMuted() else { throw AgentError("This microphone has no mute. Choose another one on the deck.") }
+            let want = try wantedMute(params, current: before)
+            let mic = AudioDevice.current(.input), hasSwitch = mic?.muted(.input) != nil
+            if hasSwitch { mic?.setMuted(want, .input) }
+            // Input volume 0 is the equivalent for a microphone without a switch; it also counts as muted, so undo it.
+            if !hasSwitch || (!want && inputVolume() == 0) {
+                if want, let level = inputVolume(), level > 0 { inputVolumeBeforeMute = level }
+                _ = try script("set volume input volume \(want ? 0 : inputVolumeBeforeMute)")
+            }
+            guard micMuted() == want else { throw AgentError("Microphone mute did not change") }
+        case "audio.output": try AudioDevice.select(uid: try audioDevice(params), .output)
+        case "audio.input": try AudioDevice.select(uid: try audioDevice(params), .input)
         case "media.playpause": try mediaKey(16) // NX_KEYTYPE_PLAY
         case "media.next": try mediaKey(17) // NX_KEYTYPE_NEXT
         case "media.previous": try mediaKey(18) // NX_KEYTYPE_PREVIOUS
@@ -196,7 +206,8 @@ public enum Actions {
         // Apps with a Dock icon, by name and bundle ID, so an app button can show whether its app is running.
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
             .flatMap { [$0.localizedName, $0.bundleIdentifier].compactMap { $0 } }
-        return Status(volume: volume, muted: muted, micMuted: inputVolume().map { $0 == 0 }, stayAwake: !awakeAssertions.isEmpty, cpu: cpuLoad(), gpu: gpuLoad(), memUsed: memoryUsed(), memTotal: ProcessInfo.processInfo.physicalMemory, apps: Array(Set(apps)).sorted())
+        return Status(volume: volume, muted: muted, micMuted: micMuted(), outputs: describe(.output), output: AudioDevice.current(.output)?.uid,
+                      inputs: describe(.input), input: AudioDevice.current(.input)?.uid, stayAwake: !awakeAssertions.isEmpty, cpu: cpuLoad(), gpu: gpuLoad(), memUsed: memoryUsed(), memTotal: ProcessInfo.processInfo.physicalMemory, apps: Array(Set(apps)).sorted())
     }
 
     private static let host = mach_host_self()
@@ -259,6 +270,21 @@ public enum Actions {
             }
             awakeAssertions.append(id)
         }
+    }
+
+    private static func describe(_ direction: AudioDevice.Direction) -> [[String: String]] {
+        AudioDevice.all(direction).prefix(20).map { ["id": $0.uid, "name": String($0.name.prefix(100))] }.filter { (1...200).contains($0["id"]!.count) }
+    }
+
+    static func audioDevice(_ params: [String: Any]) throws -> String {
+        guard let uid = params["device"] as? String, (1...200).contains(uid.count) else { throw AgentError("Choose a device") }
+        return uid
+    }
+
+    /// nil when the current microphone offers neither a mute switch nor a volume.
+    static func micMuted() -> Bool? {
+        let mute = AudioDevice.current(.input)?.muted(.input), level = inputVolume()
+        return mute == nil && level == nil ? nil : mute == true || level == 0
     }
 
     private static var inputVolumeBeforeMute = 75

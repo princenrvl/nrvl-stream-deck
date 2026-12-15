@@ -27,17 +27,9 @@ struct MonitorAudio {
 
     /// nil when the default output is not a monitor.
     static func current() -> MonitorAudio? {
-        var device = AudioObjectID(0), transport: UInt32 = 0, size = UInt32(MemoryLayout<UInt32>.size)
-        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device) == noErr else { return nil }
-        address.mSelector = kAudioDevicePropertyTransportType
-        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &transport) == noErr,
+        guard let device = AudioDevice.current(.output), let transport = device.transport,
               [kAudioDeviceTransportTypeDisplayPort, kAudioDeviceTransportTypeHDMI].contains(transport) else { return nil }
-        address.mSelector = kAudioDevicePropertyDeviceUID
-        var uid: Unmanaged<CFString>?
-        size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &uid) == noErr, let uid = uid?.takeRetainedValue() as String? else { return nil }
-        return identity(uid: uid).map(MonitorAudio.init)
+        return identity(uid: device.uid).map(MonitorAudio.init)
     }
 
     /// A monitor's audio UID starts with its EDID identity: "09D18C80-…" is vendor 0x09D1, model 0x808C (low byte first).

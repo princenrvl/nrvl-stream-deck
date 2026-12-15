@@ -34,6 +34,7 @@ const id = z.string().min(1).max(64);
 const noParams = z.strictObject({});
 // On/off actions toggle by default; macros can ask for a definite state so they are repeatable.
 const switchParams = z.strictObject({ state: z.enum(['toggle', 'on', 'off']).optional() });
+const deviceParams = z.strictObject({ device: z.string().min(1, 'Choose a device').max(200) }); // the ID from AgentStatus outputs/inputs
 const httpUrl = z.string().max(2000).refine((u) => {
   try {
     return ['http:', 'https:'].includes(new URL(u).protocol);
@@ -68,6 +69,8 @@ export const ACTIONS = {
   'volume.down': def('Volume down', 'Lower output volume one step.', noParams),
   'volume.mute': def('Mute / unmute sound', 'Mute, unmute or toggle the speakers.', switchParams),
   'mic.mute': def('Mute / unmute microphone', 'Mute, unmute or toggle the microphone.', switchParams),
+  'audio.output': def('Switch speaker', 'Play sound through another speaker or monitor.', deviceParams, ['macos']),
+  'audio.input': def('Switch microphone', 'Use another microphone.', deviceParams, ['macos']),
   'media.playpause': def('Play / pause', 'Toggle media playback.', noParams),
   'media.next': def('Next track', 'Skip to the next track.', noParams),
   'media.previous': def('Previous track', 'Go to the previous track.', noParams),
@@ -78,6 +81,7 @@ export const ACTIONS = {
   'system.sleep': def('Sleep computer', 'Put the computer to sleep.', noParams, BOTH, true),
   'script.run': def('Run script', 'Run a script that has been allow-listed on that computer (see README).',
     z.strictObject({ name: z.string().min(1).max(60).regex(/^[\w .-]+$/, 'Invalid script name') }), BOTH, true),
+  'ipad.lock': def('Lock iPad', 'Lock the iPad showing this deck. Needs a shortcut named “Lock iPad” in its Shortcuts app (see README).', noParams, NONE),
   'page.open': def('Open folder', 'Show another page of buttons, with a back button.', z.strictObject({ pageId: id }), NONE),
   'profile.switch': def('Switch profile', 'Show a different profile on this controller.', z.strictObject({ profileId: id }), NONE),
   // Steps are validated by MacroStepSchema (see ActionSchema); declared loosely here to avoid a circular definition.
@@ -270,10 +274,15 @@ export const ControllerMsgSchema = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('pairing.create'), role: RoleSchema }),
 ]);
 
+const audioDevices = z.array(z.strictObject({ id: z.string().min(1).max(200), name: z.string().max(100) })).max(20);
 export const AgentStatusSchema = z.strictObject({
   volume: z.number().min(0).max(100).nullable(),
   muted: z.boolean().nullable(),
   micMuted: z.boolean().nullable().optional(),
+  outputs: audioDevices.optional(), // speakers to choose from, and the ID of the one in use
+  output: z.string().max(200).nullable().optional(),
+  inputs: audioDevices.optional(), // the same for microphones
+  input: z.string().max(200).nullable().optional(),
   stayAwake: z.boolean().optional(), // system.stayAwake is holding the computer awake
   cpu: z.number().min(0).max(100).nullable().optional(), // total processor load, percent
   gpu: z.number().min(0).max(100).nullable().optional(), // graphics load, percent

@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Sound card: shows and switches the Mac's speaker and microphone; also available as button actions.
+- Mic mute uses the microphone's own mute switch, so it works on microphones without a volume setting.
+- New action "Lock iPad", through a shortcut in Apple's Shortcuts app.
 - Fixed: a deck open in two windows fought over the connection until the login limit hit, and the app then forgot its pairing. The older window now steps aside until tapped, and the limit no longer counts as being removed.
 - The Mac agent is signed with a certificate made on your Mac (`scripts/sign-agent.sh`, run by the installer), so its Accessibility permission survives updates.
 - Widgets: graphics (GPU) load beside processor and memory; the media card is gone (Play / Pause and Next remain available as buttons).

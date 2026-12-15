@@ -70,6 +70,11 @@ shortcut file are not launchable yet. `cmd` in a shortcut means the Windows key.
   System) built for the computer you pick. **Export to file / Import from file** move a profile between hubs;
   on import, buttons that point at unknown computers are aimed at your first computer.
 
+- The sound card shows the speaker and microphone in use, with that speaker's volume. Tap either name to switch;
+  nothing switches by itself. If a switch is undone at once, another audio app on the Mac holds a preferred device.
+- **Lock iPad** needs one step on the iPad, because a web app may not lock it: in Apple's **Shortcuts** app create a
+  shortcut named exactly `Lock iPad` with the single action **Lock Screen**.
+
 ### Scripts
 
 A button can only run scripts you have allow-listed on that computer. Add them by name to its `agent.json`

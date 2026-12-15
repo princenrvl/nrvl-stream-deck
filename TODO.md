@@ -29,6 +29,7 @@
 - [ ] Later: a packaged installer (.pkg / .msi) instead of scripts; hub on Windows needs a non-openssl certificate path
 
 ## Unverified so far
+- [ ] "Lock iPad" on a real iPad, including what is on screen after unlocking
 - [ ] Monitor volume on a monitor without a mute command (Dell U2723QE) and on an HDMI output; tested only on a BenQ PD2730S over DisplayPort
 - [ ] Real iPad: certificate install, QR pairing, Add to Home Screen, offline launch
 - [ ] macOS keyboard shortcuts and media keys end to end (code paths unit-tested only)

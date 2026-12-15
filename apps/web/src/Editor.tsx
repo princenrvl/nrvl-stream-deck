@@ -4,6 +4,7 @@ import {
   type ActionType, type Button, type DeviceInfo, type MacroStep, type Page, type Profile,
 } from '@nrvl/shared';
 import { Sheet } from './Sheets.tsx';
+import { DeviceOptions } from './Widgets.tsx';
 
 /** Centre-crops any picture to a 96px square so icons stay a few kilobytes inside the profile document. */
 async function fileToIcon(file: File): Promise<string> {
@@ -29,6 +30,8 @@ function defaultParams(type: ActionType, ctx: Context, agent?: DeviceInfo): Reco
     case 'mouse.click': return { button: 'left' };
     case 'volume.set': return { level: 50 };
     case 'script.run': return { name: agent?.status?.scripts?.[0] ?? '' };
+    case 'audio.output': return { device: agent?.status?.output ?? '' };
+    case 'audio.input': return { device: agent?.status?.input ?? '' };
     case 'page.open': return { pageId: '' };
     case 'profile.switch': return { profileId: ctx.profiles[0]?.id ?? '' };
     default: return {};
@@ -104,6 +107,13 @@ function ActionForm(props: { value: Draft; onChange: (d: Draft) => void; ctx: Co
           </select>
         </label>
       ) : <p className="note">No scripts are allow-listed on that computer yet. Add them to its agent.json (see README), then restart the agent.</p>)}
+      {(type === 'audio.output' || type === 'audio.input') && (
+        <label>{type === 'audio.output' ? 'Speaker' : 'Microphone'}
+          <select value={String(params.device)} onChange={(e) => set({ device: e.target.value })} required>
+            <DeviceOptions devices={type === 'audio.output' ? agent?.status?.outputs : agent?.status?.inputs} current={String(params.device)} />
+          </select>
+        </label>
+      )}
       {type === 'page.open' && (
         <>
           <label>Folder
