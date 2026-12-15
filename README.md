@@ -60,8 +60,8 @@ shortcut file are not launchable yet. `cmd` in a shortcut means the Windows key.
 - **Also run on** in the button editor sends one action to several computers. Lock, sleep and scripts ask for
   confirmation first when more than one computer is involved.
 - Buttons show live state: a ring when sound or microphone is muted, a green dot when an app button's app is running.
-- **Widgets** sit beside the keys (above them in portrait): clock, weather, media controls, processor and memory
-  load, and the Mac's volume with Sound, Mic and Awake switches. Weather needs a place (Settings → Weather) and
+- **Widgets** sit beside the keys (above them in portrait): clock, weather, processor, graphics
+  and memory load, and the Mac's volume with Sound, Mic and Awake switches. Weather needs a place (Settings → Weather) and
   internet on the iPad; it asks [Open-Meteo](https://open-meteo.com) directly and nothing else leaves your network.
 - **Themes** (Settings → Theme): Ember, Neon horizon, Cherry blossom, Deep sea, Starry night, Winter magic,
   Fireside, Cat café, Honey bear and Flat, each in light or dark.

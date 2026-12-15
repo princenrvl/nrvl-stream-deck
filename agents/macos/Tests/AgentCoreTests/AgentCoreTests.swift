@@ -97,6 +97,7 @@ final class AgentCoreTests: XCTestCase {
         let s = Actions.status()
         XCTAssertNotNil(s.cpu)
         XCTAssertTrue((0...100).contains(s.cpu ?? -1))
+        XCTAssertTrue(s.gpu.map { (0...100).contains($0) } ?? true, "nil on a Mac without a graphics driver, e.g. a virtual machine")
         XCTAssertGreaterThan(s.memTotal ?? 0, 1 << 30)
         XCTAssertGreaterThan(s.memUsed ?? 0, 0)
         XCTAssertLessThan(s.memUsed ?? .max, s.memTotal ?? 0)

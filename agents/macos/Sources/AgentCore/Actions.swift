@@ -8,6 +8,7 @@ public struct Status: Equatable {
     public var micMuted: Bool?
     public var stayAwake: Bool
     public var cpu: Int?
+    public var gpu: Int?
     public var memUsed: UInt64?
     public var memTotal: UInt64?
     public var apps: [String]
@@ -195,7 +196,7 @@ public enum Actions {
         // Apps with a Dock icon, by name and bundle ID, so an app button can show whether its app is running.
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
             .flatMap { [$0.localizedName, $0.bundleIdentifier].compactMap { $0 } }
-        return Status(volume: volume, muted: muted, micMuted: inputVolume().map { $0 == 0 }, stayAwake: !awakeAssertions.isEmpty, cpu: cpuLoad(), memUsed: memoryUsed(), memTotal: ProcessInfo.processInfo.physicalMemory, apps: Array(Set(apps)).sorted())
+        return Status(volume: volume, muted: muted, micMuted: inputVolume().map { $0 == 0 }, stayAwake: !awakeAssertions.isEmpty, cpu: cpuLoad(), gpu: gpuLoad(), memUsed: memoryUsed(), memTotal: ProcessInfo.processInfo.physicalMemory, apps: Array(Set(apps)).sorted())
     }
 
     private static let host = mach_host_self()
@@ -212,6 +213,20 @@ public enum Actions {
         defer { lastTicks = (busy, total) }
         guard let last = lastTicks, total > last.total, busy >= last.busy else { return nil }
         return min(100, Int((Double(busy - last.busy) / Double(total - last.total) * 100).rounded()))
+    }
+
+    /// Graphics load in percent, from the graphics driver's own statistics. The busiest one when there are several.
+    static func gpuLoad() -> Int? {
+        var iterator = io_iterator_t()
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &iterator) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(iterator) }
+        var load: Int?
+        while case let gpu = IOIteratorNext(iterator), gpu != 0 {
+            defer { IOObjectRelease(gpu) }
+            let stats = IORegistryEntryCreateCFProperty(gpu, "PerformanceStatistics" as CFString, nil, 0)?.takeRetainedValue() as? [String: Any]
+            if let n = stats?["Device Utilization %"] as? Int { load = max(load ?? 0, min(100, max(0, n))) }
+        }
+        return load
     }
 
     /// Memory in use the way Activity Monitor counts "Memory Used": app memory + wired + compressed.

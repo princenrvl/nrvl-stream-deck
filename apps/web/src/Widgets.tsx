@@ -1,4 +1,4 @@
-// Widget column beside the keys. Card designs follow EmberDeck's dashboard (clock, weather, media, load, volume);
+// Widget column beside the keys. Card designs follow EmberDeck's dashboard (clock, weather, load, volume);
 // the data comes from this hub: the computer's status reports and the iPad's own clock. Weather is the only part
 // that reaches the internet, straight from the iPad to Open-Meteo.
 import { useEffect, useRef, useState } from 'react';
@@ -17,7 +17,6 @@ export function WidgetColumn({ mac, notify }: Props) {
     <aside className="widgets">
       <ClockCard />
       <WeatherCard />
-      <MediaCard mac={mac} run={run} />
       <LoadCard mac={mac} />
       <MacCard mac={mac} run={run} />
     </aside>
@@ -135,22 +134,7 @@ function WeatherCard() {
   );
 }
 
-// ---------- media ----------
-function MediaCard({ mac, run }: { mac?: DeviceInfo; run: (t: Action['type']) => void }) {
-  const off = !mac?.online;
-  return (
-    <section className="card media" aria-label="Media">
-      <h3>♪ Media{mac ? ` · ${mac.name}` : ''}</h3>
-      <div className="transport">
-        <button onClick={() => run('media.previous')} disabled={off} aria-label="Previous track">⏮</button>
-        <button className="play" onClick={() => run('media.playpause')} disabled={off} aria-label="Play or pause">⏯</button>
-        <button onClick={() => run('media.next')} disabled={off} aria-label="Next track">⏭</button>
-      </div>
-    </section>
-  );
-}
-
-// ---------- processor and memory ----------
+// ---------- processor, graphics and memory ----------
 function Spark({ values }: { values: number[] }) {
   if (values.length < 2) return <svg className="spark" viewBox="0 0 100 30" aria-hidden="true" />;
   const step = 100 / (values.length - 1);
@@ -167,25 +151,33 @@ const GB = 1024 ** 3;
 function LoadCard({ mac }: { mac?: DeviceInfo }) {
   const s = mac?.online ? mac.status : null;
   const mem = s?.memUsed != null && s.memTotal ? (s.memUsed / s.memTotal) * 100 : null;
-  const history = useRef<{ cpu: number[]; mem: number[] }>({ cpu: [], mem: [] });
+  const history = useRef<{ cpu: number[]; gpu: number[]; mem: number[] }>({ cpu: [], gpu: [], mem: [] });
   const [, redraw] = useState(0);
   useEffect(() => {
     if (s?.cpu == null || mem == null) return;
     const h = history.current;
     h.cpu = [...h.cpu, s.cpu].slice(-40);
+    if (s.gpu != null) h.gpu = [...h.gpu, s.gpu].slice(-40);
     h.mem = [...h.mem, mem].slice(-40);
     redraw((n) => n + 1);
-  }, [s?.cpu, mem]);
+  }, [s?.cpu, s?.gpu, mem]);
   if (!s || s.cpu == null && mem == null) {
     return <section className="card load empty-card"><h3>Load</h3><p>{mac ? (mac.online ? 'Update the computer’s agent to see load' : `${mac.name} is offline`) : 'No computer paired'}</p></section>;
   }
   return (
-    <section className="card load" aria-label="Processor and memory">
+    <section className="card load" aria-label="Processor, graphics and memory">
       <div>
         <h3>Processor</h3>
         <div className="big">{s.cpu ?? '–'}<small>%</small></div>
         <Spark values={history.current.cpu} />
       </div>
+      {s.gpu != null && (
+        <div>
+          <h3>GPU</h3>
+          <div className="big">{s.gpu}<small>%</small></div>
+          <Spark values={history.current.gpu} />
+        </div>
+      )}
       <div>
         <h3>Memory</h3>
         <div className="big">{mem == null ? '–' : Math.round(mem)}<small>%</small></div>

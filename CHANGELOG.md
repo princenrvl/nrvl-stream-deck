@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Widgets: graphics (GPU) load beside processor and memory; the media card is gone (Play / Pause and Next remain available as buttons).
 - Mac agent: volume and mute now work when the sound plays through a monitor macOS cannot control (DDC/CI over the video cable, Apple silicon).
 - Redesign after EmberDeck: ten themes with drawn wallpapers and glass cards, chosen per iPad in Settings.
 - Widget column: clock, weather (Open-Meteo), media controls, processor and memory load with graphs, the Mac's volume with Sound, Mic and Awake switches.

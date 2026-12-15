@@ -162,13 +162,12 @@ header .chip, header button, header select, .banner { -webkit-backdrop-filter: v
 @media (orientation: portrait) {
   .workspace { flex-direction: column; }
   .widgets { width: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, auto); flex: none; }
-  .widgets .mac { grid-column: 1 / -1; }
-  .grid { width: min(100%, calc((100dvh - 640px) * var(--cols) / var(--rows))); }
+  .grid { width: min(100%, calc((100dvh - 510px) * var(--cols) / var(--rows))); }
 }
 @media (orientation: landscape) { .grid { width: min(100%, calc((100dvh - 150px) * var(--cols) / var(--rows))); } }
 
-/* Shorter screens (Safari's toolbar, the status bar): tighter cards so all five still fit without scrolling. */
-@media (orientation: landscape) and (max-height: 860px) {
+/* Shorter screens (Safari's toolbar, the status bar): tighter cards so all four still fit without scrolling. */
+@media (orientation: landscape) and (max-height: 700px) {
   .widgets { gap: 10px; }
   .widgets .card { padding: 10px 16px; }
   .widgets .card h3 { margin-bottom: 4px; }
@@ -176,8 +175,6 @@ header .chip, header button, header select, .banner { -webkit-backdrop-filter: v
   .weather .hours { margin-top: 6px; }
   .weather .hours div { flex-direction: row; justify-content: center; gap: 4px; }
   .weather .hours div span { display: none; }
-  .transport button { width: 44px; height: 44px; }
-  .transport .play { width: 50px; height: 50px; font-size: 22px; }
   .switches { margin-top: 6px; }
   .switches button { min-height: 42px; }
 }
@@ -193,9 +190,6 @@ header .chip, header button, header select, .banner { -webkit-backdrop-filter: v
 .weather .hours { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 12px; text-align: center; }
 .weather .hours div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .9rem; }
 
-.transport { display: flex; justify-content: center; align-items: center; gap: 18px; }
-.transport button { width: 50px; height: 50px; padding: 0; border-radius: 50%; font-size: 22px; background: transparent; border: 0; color: var(--text); }
-.transport .play { width: clamp(52px, 7.6vh, 64px); height: clamp(52px, 7.6vh, 64px); font-size: 28px; background: var(--accent); color: var(--accent-text); box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 40%, transparent); }
 
 .load { flex-direction: row !important; gap: 14px; }
 .load > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
