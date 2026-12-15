@@ -351,10 +351,12 @@ export async function startHub(config: Config) {
       if (!conn) {
         // Nothing but a valid hello is accepted on an unauthenticated socket.
         const hello = HelloSchema.safeParse(raw);
-        const allowed = limiter.hit(`hello:${ip}`, 30, 60_000);
-        const auth = hello.success && allowed ? authenticate(db, hello.data.deviceId, hello.data.token, config.tokenRotateMs) : null;
+        // Not "unauthorized": a paired device takes that as having been removed and forgets its pairing.
+        // Nor audited: a flood must not be able to fill the audit table.
+        if (!limiter.hit(`hello:${ip}`, 30, 60_000)) return ws.close(4029, 'too many attempts');
+        const auth = hello.success ? authenticate(db, hello.data.deviceId, hello.data.token, config.tokenRotateMs) : null;
         if (!auth) {
-          if (allowed) audit(db, null, 'auth.failed', { ip }); // a flood must not be able to fill the audit table
+          audit(db, null, 'auth.failed', { ip });
           send(ws, { t: 'error', error: 'unauthorized' });
           return ws.close(4003, 'unauthorized');
         }

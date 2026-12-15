@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fixed: a deck open in two windows fought over the connection until the login limit hit, and the app then forgot its pairing. The older window now steps aside until tapped, and the limit no longer counts as being removed.
 - The Mac agent is signed with a certificate made on your Mac (`scripts/sign-agent.sh`, run by the installer), so its Accessibility permission survives updates.
 - Widgets: graphics (GPU) load beside processor and memory; the media card is gone (Play / Pause and Next remain available as buttons).
 - Mac agent: volume and mute now work when the sound plays through a monitor macOS cannot control (DDC/CI over the video cable, Apple silicon).

@@ -5,7 +5,7 @@ import { PROTOCOL_VERSION, type Action, type DeviceInfo, type HubMsg, type Macro
 type Pairing = Extract<HubMsg, { t: 'pairing' }>;
 export type MacroProgress = Extract<HubMsg, { t: 'macro.progress' }>;
 export type State = {
-  link: 'unpaired' | 'connecting' | 'online';
+  link: 'unpaired' | 'connecting' | 'online' | 'elsewhere'; // elsewhere: another window took over this pairing
   devices: DeviceInfo[];
   profiles: Profile[];
   pairing: Pairing | null;
@@ -72,11 +72,13 @@ function connect() {
         return;
     }
   };
-  sock.onclose = () => {
+  sock.onclose = (ev) => {
     if (ws !== sock) return;
     ws = null;
     failAll('Connection lost');
     if (!creds) return;
+    // Two windows share one pairing and the hub keeps the newest: reconnecting here would start a tug-of-war.
+    if (ev.code === 4000) return set({ link: 'elsewhere' });
     set({ link: 'connecting' });
     retryTimer = window.setTimeout(connect, Math.min(500 * 2 ** retry++, 5000));
   };
@@ -120,6 +122,7 @@ async function reloadIfUpdated() {
   } catch { /* hub unreachable: try again on the next reconnect */ }
 }
 document.addEventListener('visibilitychange', wake);
+window.addEventListener('pointerdown', () => state.link === 'elsewhere' && connect());
 window.addEventListener('online', wake);
 connect();
 

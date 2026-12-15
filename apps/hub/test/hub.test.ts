@@ -452,6 +452,13 @@ test('a flood of failed logins is throttled and cannot fill the audit log', asyn
     await c.closed;
   };
   for (let i = 0; i < 40; i++) await attempt();
+  // A paired device caught by the limit must not be told it is unauthorized: it would forget its pairing.
+  const paired = client(hub);
+  await paired.open;
+  const { code } = createPairingCode(hub.db, 'controller');
+  const creds = (await post(hub, '/api/pair', { code, name: 'iPad', os: 'ios' })).body;
+  paired.send({ t: 'hello', v: 1, deviceId: creds.deviceId, token: creds.token });
+  assert.equal(await paired.closed, 4029);
   const n = (hub.db.prepare("SELECT count(*) n FROM audit WHERE event='auth.failed'").get() as { n: number }).n;
   assert.equal(n, 30);
 });

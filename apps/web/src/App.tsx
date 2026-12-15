@@ -223,7 +223,7 @@ export function App() {
         </div>
       </header>
 
-      {hub.link !== 'online' && <div className="banner">Reconnecting to the hub…</div>}
+      {hub.link !== 'online' && <div className="banner">{hub.link === 'elsewhere' ? 'The deck is open in another window. Tap to use it here.' : 'Reconnecting to the hub…'}</div>}
 
       <div className="workspace">
       {wallpaper}
